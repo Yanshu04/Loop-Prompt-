@@ -1,19 +1,22 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+
 @layer base {
   body {
-    background-color: #0D0D0D;
-    color: #F5F5F0;
+    background-color: #0F1115;
+    color: #E8E9EC;
     margin: 0;
     padding: 0;
     box-sizing: border-box;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
 }
 
-/* Remove default Vite template styles from #root */
 #root {
   width: 100%;
   min-height: 100vh;
@@ -22,4 +25,141 @@
   text-align: left;
   border: none;
   display: block;
+}
+
+/* ── Custom scrollbar ─────────────────────────────── */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #2A2D35;
+  border-radius: 2px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #4F8CFF44;
+}
+
+/* ── Animations ───────────────────────────────────── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-fadeIn {
+  animation: fadeIn 0.25s ease-out forwards;
+}
+
+/* ── Markdown prose output styles ─────────────────── */
+.prose-output {
+  color: #E8E9EC;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+}
+.prose-output h1 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0 0 0.75rem 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #2A2D35;
+}
+.prose-output h2 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 1.5rem 0 0.5rem 0;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid #2A2D3566;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.prose-output h3 {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #4F8CFF;
+  margin: 1.25rem 0 0.4rem 0;
+}
+.prose-output p {
+  margin: 0.4rem 0;
+  color: #C8CAD0;
+}
+.prose-output ul, .prose-output ol {
+  margin: 0.4rem 0 0.4rem 1.25rem;
+  padding: 0;
+}
+.prose-output li {
+  margin: 0.2rem 0;
+  color: #C8CAD0;
+}
+.prose-output li::marker {
+  color: #4F8CFF88;
+}
+.prose-output strong {
+  color: #E8E9EC;
+  font-weight: 600;
+}
+.prose-output em {
+  color: #74787F;
+  font-style: italic;
+}
+.prose-output code {
+  font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+  font-size: 0.75rem;
+  background: #1A1D24;
+  border: 1px solid #2A2D35;
+  color: #4F8CFF;
+  padding: 0.1em 0.4em;
+  border-radius: 4px;
+}
+.prose-output pre {
+  background: #0A0D12;
+  border: 1px solid #2A2D35;
+  border-radius: 8px;
+  padding: 1rem;
+  overflow-x: auto;
+  margin: 0.75rem 0;
+}
+.prose-output pre code {
+  background: transparent;
+  border: none;
+  color: #C8CAD0;
+  padding: 0;
+  font-size: 0.75rem;
+}
+.prose-output blockquote {
+  border-left: 3px solid #4F8CFF44;
+  padding-left: 1rem;
+  color: #74787F;
+  margin: 0.75rem 0;
+  font-style: italic;
+}
+.prose-output hr {
+  border: none;
+  border-top: 1px solid #2A2D35;
+  margin: 1.25rem 0;
+}
+.prose-output table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+  margin: 0.75rem 0;
+}
+.prose-output th {
+  background: #1A1D24;
+  color: #E8E9EC;
+  font-weight: 600;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #2A2D35;
+  text-align: left;
+}
+.prose-output td {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid #2A2D3566;
+  color: #C8CAD0;
+}
+.prose-output tr:nth-child(even) td {
+  background: #1A1D2433;
 }

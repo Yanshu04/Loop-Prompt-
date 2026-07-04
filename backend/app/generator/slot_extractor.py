@@ -1,16 +1,12 @@
-import os
 import json
-import httpx
-from typing import List, Literal, Any, Annotated
+from typing import List, Literal, Any, Annotated, Optional
 from pydantic import BaseModel, Field, BeforeValidator
 from backend.app.classifier.prompt_classifier import clean_json_string
 from backend.app.generator.extraction_prompts import (
     BUILD_SPEC_EXTRACTION_PROMPT,
     TEST_FIX_LOOP_EXTRACTION_PROMPT
 )
-
-OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:1.5b")
+from backend.app.utils.groq_client import call_groq_api
 
 def coerce_to_string(v: Any) -> str:
     if isinstance(v, str):
@@ -38,12 +34,21 @@ def coerce_to_string(v: Any) -> str:
 
 CoercedString = Annotated[str, BeforeValidator(coerce_to_string)]
 
+def coerce_list_of_strings(v: Any) -> List[str]:
+    if isinstance(v, list):
+        return [str(item) for item in v]
+    if isinstance(v, str):
+        return [v]
+    return []
+
+CoercedStringList = Annotated[List[str], BeforeValidator(coerce_list_of_strings)]
+
 class BuildSpecPhase(BaseModel):
     phase_name: str
     phase_description: str
-    backend_tasks: List[str]
-    frontend_tasks: List[str]
-    files_to_create: List[str]
+    backend_tasks: CoercedStringList
+    frontend_tasks: CoercedStringList
+    files_to_create: CoercedStringList
 
 class BuildSpecExtraction(BaseModel):
     project_name: str
@@ -51,77 +56,49 @@ class BuildSpecExtraction(BaseModel):
     tech_stack: CoercedString
     folder_structure: CoercedString
     phases: List[BuildSpecPhase]
+    constraints: CoercedString = ""
+    success_criteria: CoercedString = ""
+    security_notes: CoercedString = ""
+    edge_cases: CoercedString = ""
+    testing_strategy: CoercedString = ""
 
 class TestFixLoopExtraction(BaseModel):
     project_name: str
     role_description: str
     boot_steps: CoercedString
-    user_journey_steps: List[str]
+    user_journey_steps: CoercedStringList
+    environment_checks: CoercedString = ""
+    regression_tests: CoercedString = ""
 
-async def extract_slots_build_spec(raw_prompt: str) -> BuildSpecExtraction:
+async def extract_slots_build_spec(raw_prompt: str, model: Optional[str] = None) -> BuildSpecExtraction:
     prompt = BUILD_SPEC_EXTRACTION_PROMPT.format(raw_prompt=raw_prompt)
-    url = f"{OLLAMA_HOST}/api/generate"
-    
-    payload = {
-        "model": OLLAMA_MODEL,
-        "prompt": prompt,
-        "stream": False,
-        "options": {
-            "temperature": 0.2
-        }
-    }
     
     last_error = None
-    for attempt in range(2):
+    for attempt in range(3):
         try:
-            async with httpx.AsyncClient(timeout=90.0) as client:
-                response = await client.post(url, json=payload)
-                response.raise_for_status()
-                result_json = response.json()
-                response_text = result_json.get("response", "").strip()
-                
-                cleaned_text = clean_json_string(response_text)
-                data = json.loads(cleaned_text)
-                
-                # Validate with Pydantic
-                return BuildSpecExtraction(**data)
+            response_text = await call_groq_api(prompt)
+            cleaned_text = clean_json_string(response_text)
+            data = json.loads(cleaned_text)
+            return BuildSpecExtraction(**data)
         except Exception as e:
             last_error = e
-            if attempt == 0:
-                continue
+            continue
                 
-    raise ValueError(f"Failed to extract slots for Build Spec after 2 attempts. Error: {last_error}")
+    raise ValueError(f"Failed to extract Build Spec slots after 3 attempts. Last error: {last_error}")
 
-async def extract_slots_test_fix_loop(raw_prompt: str) -> TestFixLoopExtraction:
+async def extract_slots_test_fix_loop(raw_prompt: str, model: Optional[str] = None) -> TestFixLoopExtraction:
     prompt = TEST_FIX_LOOP_EXTRACTION_PROMPT.format(raw_prompt=raw_prompt)
-    url = f"{OLLAMA_HOST}/api/generate"
-    
-    payload = {
-        "model": OLLAMA_MODEL,
-        "prompt": prompt,
-        "stream": False,
-        "options": {
-            "temperature": 0.2
-        }
-    }
     
     last_error = None
-    for attempt in range(2):
+    for attempt in range(3):
         try:
-            async with httpx.AsyncClient(timeout=90.0) as client:
-                response = await client.post(url, json=payload)
-                response.raise_for_status()
-                result_json = response.json()
-                response_text = result_json.get("response", "").strip()
-                
-                cleaned_text = clean_json_string(response_text)
-                data = json.loads(cleaned_text)
-                
-                # Validate with Pydantic
-                return TestFixLoopExtraction(**data)
+            response_text = await call_groq_api(prompt)
+            cleaned_text = clean_json_string(response_text)
+            data = json.loads(cleaned_text)
+            return TestFixLoopExtraction(**data)
         except Exception as e:
             last_error = e
-            if attempt == 0:
-                continue
+            continue
                 
-    raise ValueError(f"Failed to extract slots for Test-Fix-Loop after 2 attempts. Error: {last_error}")
+    raise ValueError(f"Failed to extract Test-Fix-Loop slots after 3 attempts. Last error: {last_error}")
+
